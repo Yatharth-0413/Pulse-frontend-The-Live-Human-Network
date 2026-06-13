@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'screens/pulse_screen.dart';
+// import 'screens/pulse_screen.dart';
 import 'theme/app_theme.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
   runApp(const PulseApp());
@@ -21,7 +22,7 @@ class PulseApp extends StatelessWidget {
 
       themeMode: ThemeMode.system,
 
-      home: const PulseScreen(),
+      home: const SplashScreen()
     );
   }
 }

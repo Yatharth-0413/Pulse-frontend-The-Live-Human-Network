@@ -27,6 +27,7 @@ class TopicApiService {
 
   static Future<void> createTopic(
   String topicName,
+  String username,
 ) async {
 
   await http.post(
@@ -38,6 +39,7 @@ class TopicApiService {
     },
     body: jsonEncode({
       "name": topicName,
+      "username": username,
     }),
   );
 }

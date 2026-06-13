@@ -6,6 +6,7 @@ import '../services/message_api_service.dart';
 import '../models/topic_stats.dart';
 import '../services/topic_api_service.dart';
 import '../services/websocket_service.dart';
+import '../services/auth_service.dart';
 
 class TopicScreen extends StatefulWidget {
   final String topic;
@@ -95,7 +96,13 @@ class _TopicScreenState extends State<TopicScreen> {
   //   setState(() {});
   // }
   Future<void> loadUsername() async {
-    username = await IdentityService.getUsername();
+    final authUsername = await AuthService.getUsername();
+
+    if (authUsername == null) {
+      return;
+    }
+
+    username = authUsername;
 
     await MessageApiService.joinTopic(widget.topic, username);
 
@@ -174,7 +181,7 @@ class _TopicScreenState extends State<TopicScreen> {
   // }
 
   Future<void> reactToMessage(int messageId, String reactionType) async {
-    await MessageApiService.reactToMessage(messageId, reactionType);
+    await MessageApiService.reactToMessage(messageId,username, reactionType);
     await loadMessages();
   }
 
@@ -365,7 +372,7 @@ class _TopicScreenState extends State<TopicScreen> {
                               ).colorScheme.surfaceContainerHighest,
                               label: Text("❤️ ${message.heartCount}"),
                               onPressed: () async {
-                                await reactToMessage(message.id, "HEART");
+                                await reactToMessage(message.id,"HEART");
                               },
                             ),
 
@@ -485,7 +492,6 @@ class _TopicScreenState extends State<TopicScreen> {
   void dispose() {
     // statsTimer?.cancel();
     //messagesTimer?.cancel();
-    
 
     if (username.isNotEmpty) {
       MessageApiService.leaveTopic(widget.topic, username);

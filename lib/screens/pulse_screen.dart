@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../models/topic.dart';
 import '../services/topic_api_service.dart';
 import 'topic_screen.dart';
+import 'profile_screen.dart';
 import 'dart:async';
+import '../services/auth_service.dart';
+
 class PulseScreen extends StatefulWidget {
   const PulseScreen({super.key});
 
@@ -22,12 +25,9 @@ class _PulseScreenState extends State<PulseScreen> {
     super.initState();
 
     loadTopics();
-    topicsTimer = Timer.periodic(
-    const Duration(seconds: 5),
-    (timer) {
+    topicsTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
       loadTopics();
-    },
-    );
+    });
   }
 
   Future<void> loadTopics() async {
@@ -46,7 +46,13 @@ class _PulseScreenState extends State<PulseScreen> {
       return;
     }
 
-    await TopicApiService.createTopic(searchText.trim());
+    final username = await AuthService.getUsername();
+
+    if (username == null) {
+      return;
+    }
+
+    await TopicApiService.createTopic(searchText.trim(), username);
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => TopicScreen(topic: searchText.trim())),
@@ -77,6 +83,83 @@ class _PulseScreenState extends State<PulseScreen> {
     );
 
     return Scaffold(
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  CircleAvatar(radius: 30, child: Icon(Icons.person)),
+
+                  SizedBox(height: 10),
+
+                  Text(
+                    "PULSE",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            ListTile(
+              leading: const Icon(Icons.home),
+              title: const Text("Home"),
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: const Text("My Profile"),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                );
+              },
+            ),
+
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text("Local Pulse"),
+              subtitle: const Text("Coming Soon"),
+              onTap: () {},
+            ),
+
+            ListTile(
+              leading: const Icon(Icons.notifications),
+              title: const Text("Notifications"),
+              subtitle: const Text("Coming Soon"),
+              onTap: () {},
+            ),
+
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: const Text("Settings"),
+              onTap: () {},
+            ),
+
+            const Divider(),
+
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text("About Pulse"),
+              onTap: () {},
+            ),
+          ],
+        ),
+      ),
       appBar: AppBar(title: const Text("PULSE"), centerTitle: true),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -299,9 +382,8 @@ class _PulseScreenState extends State<PulseScreen> {
   }
 
   @override
-void dispose() {
-  topicsTimer?.cancel();
-  super.dispose();
-}
-
+  void dispose() {
+    topicsTimer?.cancel();
+    super.dispose();
+  }
 }
