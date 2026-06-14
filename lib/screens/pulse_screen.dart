@@ -5,6 +5,14 @@ import 'topic_screen.dart';
 import 'profile_screen.dart';
 import 'dart:async';
 import '../services/auth_service.dart';
+import '../widgets/dashboard/dashboard_header.dart';
+import '../widgets/dashboard/dashboard_search.dart';
+import '../widgets/dashboard/quick_stats.dart';
+import '../widgets/dashboard/geo_pulse_preview.dart';
+import '../widgets/dashboard/ai_pulse_preview.dart';
+import '../widgets/dashboard/fastest_growing.dart';
+import '../widgets/dashboard/trending_topics.dart';
+import '../widgets/dashboard/create_topic_banner.dart';
 
 class PulseScreen extends StatefulWidget {
   const PulseScreen({super.key});
@@ -30,6 +38,16 @@ class _PulseScreenState extends State<PulseScreen> {
     });
   }
 
+  // Future<void> loadTopics() async {
+  //   final result = await TopicApiService.getTopics();
+
+  //   result.sort((a, b) => b.heatScore.compareTo(a.heatScore));
+
+  //   setState(() {
+  //     allTopics = result;
+  //     filteredTopics = result;
+  //   });
+  // }
   Future<void> loadTopics() async {
     final result = await TopicApiService.getTopics();
 
@@ -37,7 +55,17 @@ class _PulseScreenState extends State<PulseScreen> {
 
     setState(() {
       allTopics = result;
-      filteredTopics = result;
+
+      if (searchText.trim().isEmpty) {
+        filteredTopics = result;
+      } else {
+        filteredTopics = result
+            .where(
+              (topic) =>
+                  topic.name.toLowerCase().contains(searchText.toLowerCase()),
+            )
+            .toList();
+      }
     });
   }
 
@@ -81,6 +109,14 @@ class _PulseScreenState extends State<PulseScreen> {
       0,
       (sum, topic) => sum + topic.activeUsers,
     );
+
+    final int totalHeat = filteredTopics.fold(
+      0,
+      (sum, topic) => sum + topic.heatScore,
+    );
+
+    // Mock until dashboard API
+    final int totalMessages = totalHeat * 5;
 
     return Scaffold(
       drawer: Drawer(
@@ -161,221 +197,85 @@ class _PulseScreenState extends State<PulseScreen> {
         ),
       ),
       appBar: AppBar(title: const Text("PULSE"), centerTitle: true),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primaryContainer,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(28),
-              ),
 
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "🌎 LIVE HUMAN PULSE",
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DashboardHeader(activeUsers: totalUsers),
 
-                  const SizedBox(height: 8),
+              const SizedBox(height: 20),
 
-                  const Text(
-                    "See what people are feeling right now.",
-                    style: TextStyle(color: Colors.white70, fontSize: 16),
-                  ),
+              DashboardSearch(onChanged: searchTopics),
 
-                  const SizedBox(height: 20),
+              const SizedBox(height: 24),
 
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      "👥 $totalUsers Active Users",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+              // QuickStats(
+              //   topics: filteredTopics.length,
+              //   users: totalUsers,
+              //   totalHeat: totalHeat,
+              //   messages: totalMessages,
+              // ),
 
-            TextField(
-              onChanged: searchTopics,
-              decoration: InputDecoration(
-                hintText: "Search topics...",
-                prefixIcon: const Icon(Icons.search),
+              // const SizedBox(height: 28),
 
-                filled: true,
+              // const GeoPulsePreview(),
 
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
+              // const SizedBox(height: 28),
 
-            const SizedBox(height: 20),
+              // const AiPulsePreview(),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Trending Topics",
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              // const SizedBox(height: 28),
+
+              // const FastestGrowing(),
+
+              // const SizedBox(height: 28),
+              if (searchText.trim().isEmpty) ...[
+                QuickStats(
+                  topics: filteredTopics.length,
+                  users: totalUsers,
+                  totalHeat: totalHeat,
+                  messages: totalMessages,
                 ),
 
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text("${filteredTopics.length} Topics"),
-                ),
+                const SizedBox(height: 28),
+
+                const GeoPulsePreview(),
+
+                const SizedBox(height: 28),
+
+                const AiPulsePreview(),
+
+                const SizedBox(height: 28),
+
+                const FastestGrowing(),
+
+                const SizedBox(height: 28),
               ],
-            ),
 
-            const SizedBox(height: 10),
+              if (searchText.trim().isNotEmpty && filteredTopics.isEmpty) ...[
+                CreateTopicBanner(
+                  topicName: searchText.trim(),
+                  onCreate: createTopic,
+                ),
+                const SizedBox(height: 24),
+              ],
 
-            Expanded(
-              child: filteredTopics.isEmpty
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text("No Topic Found"),
-
-                        const SizedBox(height: 10),
-
-                        ElevatedButton(
-                          onPressed: createTopic,
-                          child: const Text("Create Topic"),
-                        ),
-                      ],
-                    )
-                  : ListView.builder(
-                      itemCount: filteredTopics.length,
-                      itemBuilder: (context, index) {
-                        final topic = filteredTopics[index];
-
-                        return Card(
-                          elevation: 0,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(16),
-
-                            leading: CircleAvatar(
-                              radius: 24,
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primaryContainer,
-                              child: const Text(
-                                "🔥",
-                                style: TextStyle(fontSize: 22),
-                              ),
-                            ),
-
-                            title: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    topic.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-
-                                if (index == 0)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.orange,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Text(
-                                      "TRENDING",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text("${topic.activeUsers} active now"),
-
-                                const SizedBox(height: 4),
-
-                                Text(
-                                  "🔥 Heat ${topic.heatScore}",
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            trailing: const Icon(
-                              Icons.arrow_forward_ios,
-                              size: 18,
-                            ),
-
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      TopicScreen(topic: topic.name),
-                                ),
-                              );
-                            },
-                          ),
-                        );
-                      },
+              TrendingTopics(
+                topics: filteredTopics,
+                onTap: (topic) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TopicScreen(topic: topic.name),
                     ),
-            ),
-          ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
